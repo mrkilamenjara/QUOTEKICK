@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A job ticket with a check mark, in charcoal on hi-vis yellow -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1B1B19"
+        android:pathData="M36,30h36a4,4 0,0 1,4 4v40l-6,-4 -6,4 -6,-4 -6,4 -6,-4 -6,4 -6,-4V34a4,4 0,0 1,4 -4z"/>
+    <path android:fillColor="#FFD400"
+        android:pathData="M42,38h24v4h-24zM42,46h16v4h-16z"/>
+    <path android:strokeColor="#FFD400" android:strokeWidth="5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M44,58l7,6l13,-12"/>
+</vector>

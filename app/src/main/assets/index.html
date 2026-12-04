@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuoteKick</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain-spoken, job-site, fast thumbs
+   IDEA: the carbon-copy job ticket a tradesperson tears off a clipboard pad
+   PICTURE: the live ticket itself, total stamped big in hi-vis yellow
+   COLOUR+TYPE: hi-vis yellow, charcoal, overdue red; Barlow Condensed + Barlow
+   LAYOUT: one column, sticky tab bar, ticket first, actions under it */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121210);--ink:light-dark(#1b1b19,#f2f0e9);--mute:light-dark(#62605a,#a7a49b);--line:light-dark(#dcd9cf,#33322e);--card:light-dark(#f6f5f0,#1c1c19);--hv:#ffd400;--hvInk:#1b1b19;--red:light-dark(#c8221a,#ff6a5f);--ok:light-dark(#1d6b3a,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+button,.btn{min-height:44px;padding:10px 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pri{background:var(--hvInk);color:#fff;border-color:var(--hvInk)}:root[data-theme=dark] .pri{background:var(--hv);color:var(--hvInk);border-color:var(--hv)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pri{background:var(--hv);color:var(--hvInk);border-color:var(--hv)}}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:0 0 4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,14px)}
+.muted{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--hv);color:var(--hvInk)}
+.top .wrap{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:12px}
+.top h1{font-size:40px;font-weight:800;letter-spacing:-.5px}
+.top p{margin:2px 0 0;font-size:15px;font-weight:500}
+.tabs{position:sticky;top:0;z-index:5;background:var(--hvInk);display:flex}
+.tabs button{flex:1;border:0;border-radius:0;color:#cfcdc4;background:transparent;font-family:"Barlow Condensed";font-size:19px;letter-spacing:.3px}
+.tabs button[aria-selected=true]{color:var(--hv);box-shadow:inset 0 -4px 0 var(--hv)}
+.badge{background:var(--red);color:#fff;border-radius:99px;font:700 13px Barlow;padding:1px 7px}
+</style>
+<header class="top"><div class="wrap">
+  <div><h1>QuoteKick</h1><p>Quote in a minute. Follow up so jobs don't slip away.</p></div>
+</div></header>
+<nav class="tabs" role="tablist">
+  <button role="tab" id="t-quote" aria-selected="true" data-v="quote">New quote</button>
+  <button role="tab" id="t-fu" aria-selected="false" data-v="fu">Follow-ups <span class="badge" id="dueN" hidden></span></button>
+  <button role="tab" id="t-set" aria-selected="false" data-v="set">My business</button>
+</nav>
+
+<style>
+.view{padding:22px 0 60px}.view[hidden]{display:none}
+.ticket{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 10px 24px -18px rgba(0,0,0,.5)}
+.tk-h{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:2px dashed var(--line)}
+.tk-h h2{font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;padding:14px 16px}
+.grid .full{grid-column:1/-1}
+.items{padding:4px 16px 8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 72px 84px 40px;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+.it .x{min-height:44px;padding:0;border-color:var(--line);color:var(--mute)}
+.it .lt{grid-column:1/-1;display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.it .lt b{color:var(--ink);white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 14px}
+.presets button{min-height:38px;padding:6px 12px;font-size:14px;border-color:var(--line);font-weight:500}
+.total{background:var(--hv);color:var(--hvInk);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.total .big{font-size:clamp(44px,12vw,64px);font-weight:800;white-space:nowrap}
+.total .disc{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.total .disc input{width:90px;border-color:rgba(0,0,0,.35);background:#fff;color:#1b1b19}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.msg{margin-top:16px}.msg textarea{min-height:170px;line-height:1.45}
+.sample{font-size:13px;color:var(--mute);margin:10px 2px 0}
+@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}.it{grid-template-columns:minmax(0,1fr) 60px 76px 40px}}
+</style>
+<main class="wrap">
+<section class="view" id="v-quote">
+  <div class="ticket">
+    <div class="tk-h"><h2 id="tkTitle">Quote</h2><span class="muted" id="tkNo"></span></div>
+    <div class="grid">
+      <div><label for="cName">Customer name</label><input id="cName" autocomplete="off"></div>
+      <div><label for="cPhone">Customer cell</label><input id="cPhone" type="tel" inputmode="tel"></div>
+      <div class="full"><label for="cAddr">Job address</label><input id="cAddr"></div>
+    </div>
+    <div class="items" id="items"></div>
+    <div class="presets" id="presets"></div>
+    <div class="total">
+      <div class="disc"><label for="disc" style="margin:0;color:inherit">Discount $</label><input id="disc" type="number" inputmode="decimal" min="0" step="1"></div>
+      <div class="big" id="tot">$0</div>
+    </div>
+  </div>
+  <p class="sample" id="sampleNote">Sample quote and sample prices loaded. Set your own prices under My business.</p>
+  <div class="msg"><label for="qMsg">Text that goes to the customer (edit it if you like)</label><textarea id="qMsg"></textarea></div>
+  <div class="actions">
+    <button class="pri" id="copySend">Copy text &amp; mark sent</button>
+    <a class="btn" id="smsLink" href="#">Open in Messages</a>
+    <button id="newQ">Start a new quote</button>
+  </div>
+  <p class="muted" id="qStatus" role="status"></p>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.stat{border-top:4px solid var(--ink);padding-top:8px}
+.stat .big{font-size:clamp(28px,8vw,40px);font-weight:800;white-space:nowrap}
+.stat span{font-size:14px;color:var(--mute)}
+.fu-h{font-size:24px;margin:22px 0 10px}
+.q{border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--card)}
+.q.due{border-color:var(--red);box-shadow:inset 5px 0 0 var(--red)}
+.q-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.q-top h3{font-size:22px}.q-top b{font-size:20px;white-space:nowrap}
+.q .when{font-size:14px;margin:2px 0 10px;color:var(--mute)}.q.due .when{color:var(--red);font-weight:600}
+.q textarea{min-height:92px;font-size:15px}
+.q .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.q .row button,.q .row .btn{min-height:40px;padding:8px 12px;font-size:15px}
+.won{color:var(--ok);font-weight:700}.lost{color:var(--mute);font-weight:700}
+.empty{padding:22px;border:2px dashed var(--line);border-radius:12px;text-align:center;color:var(--mute)}
+</style>
+<section class="view" id="v-fu" hidden>
+  <div class="stats">
+    <div class="stat"><div class="big" id="sQuoted">$0</div><span>Quoted out</span></div>
+    <div class="stat"><div class="big" id="sWon">$0</div><span>Booked</span></div>
+    <div class="stat"><div class="big" id="sRate">–</div><span>Close rate</span></div>
+  </div>
+  <h2 class="fu-h">Text these people today</h2><div id="dueList"></div>
+  <h2 class="fu-h">Waiting on a reply</h2><div id="waitList"></div>
+  <h2 class="fu-h">Closed out</h2><div id="doneList"></div>
+  <p class="muted">Follow-ups come up 2, 5 and 10 days after a quote is sent. Saved on this phone, inside the app.</p>
+</section>
+
+<style>
+.set{display:grid;gap:14px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 40px;gap:8px;align-items:end;margin-bottom:8px}
+.pr .x{min-height:44px;padding:0;border-color:var(--line);color:var(--mute)}
+@media(max-width:520px){.pr{grid-template-columns:minmax(0,1fr) 74px 74px 40px}}
+</style>
+<section class="view" id="v-set" hidden>
+  <div class="set">
+    <div><label for="bName">Business name</label><input id="bName"></div>
+    <div><label for="bMe">Your first name</label><input id="bMe"></div>
+    <div><label for="bPhone">Your phone</label><input id="bPhone" type="tel"></div>
+    <div><label for="bTrade">Main trade</label><select id="bTrade"></select></div>
+    <div><h2 style="font-size:24px;margin:8px 0 10px">Your price list</h2>
+      <div id="prList"></div>
+      <button id="addPr">Add a price</button></div>
+    <div><button id="reset" style="border-color:var(--red);color:var(--red)">Erase everything and start over</button>
+      <span class="muted" id="resetAsk" hidden> Tap again to confirm.</span></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const clip=t=>window.QK?Promise.resolve(QK.copy(t)):navigator.clipboard.writeText(t);
+const DAY=864e5, FU=[2,5,10];
+const TRADES={
+ "Pressure washing":[["House wash","sq ft",.2],["Driveway","sq ft",.15],["Deck","sq ft",.35],["Gutter brightening","ft",1]],
+ "Window cleaning":[["Windows in + out","window",10],["Exterior only","window",6],["Screen cleaning","screen",3],["Track detailing","window",4]],
+ "Handyman":[["Labor","hour",65],["Trip charge","trip",35],["Materials","$",1]],
+ "Other":[["Labor","hour",60],["Trip charge","trip",30]]};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const money=n=>"$"+Math.round(n).toLocaleString();
+const uid=()=>Math.random().toString(36).slice(2,8);
+const first=n=>(n||"there").trim().split(/\s+/)[0];
+
+function sample(){
+  const now=Date.now();
+  const mk=(cust,phone,addr,items,daysAgo,status,fu)=>({id:uid(),cust,phone,addr,items,disc:0,sent:now-daysAgo*DAY,status,fu});
+  return {biz:{name:"Southern Maine Exterior Care",me:"Alex",phone:"207-555-0142",trade:"Pressure washing",prices:TRADES["Pressure washing"].map(p=>[...p])},
+   quotes:[
+    mk("Dana Pelletier","207-555-0118","14 Pine Point Rd, Scarborough",[["House wash","sq ft",2200,.2],["Driveway","sq ft",600,.15]],3,"sent",[false,false,false]),
+    mk("Mike Thibodeau","207-555-0177","88 Main St, Westbrook",[["Deck","sq ft",320,.35]],6,"sent",[true,false,false]),
+    mk("Kerry Ouellette","207-555-0190","9 Elm Ave, South Portland",[["House wash","sq ft",1800,.2]],1,"sent",[false,false,false]),
+    mk("Pat Gagnon","207-555-0133","201 Broadway, South Portland",[["House wash","sq ft",2600,.2],["Gutter brightening","ft",140,1]],8,"won",[true,true,false])],
+   draft:{id:uid(),cust:"Jen Morrison",phone:"207-555-0164",addr:"52 Black Point Rd, Scarborough",items:[["House wash","sq ft",2400,.2],["Driveway","sq ft",800,.15]],disc:20},sample:true};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem("qk1"))}catch(e){}
+if(!S||!S.biz)S=sample();
+const save=()=>{try{localStorage.setItem("qk1",JSON.stringify(S))}catch(e){}};
+
+const sub=q=>q.items.reduce((a,i)=>a+(+i[2]||0)*(+i[3]||0),0);
+const tot=q=>Math.max(0,sub(q)-(+q.disc||0));
+
+/* ---------- quote view ---------- */
+function drawItems(){
+  const d=S.draft;
+  $("items").innerHTML=d.items.length?d.items.map((it,i)=>`
+   <div class="it" data-i="${i}">
+    <div><label for="n${i}">Item</label><input id="n${i}" data-k="0" value="${esc(it[0])}"></div>
+    <div><label for="q${i}">${esc(it[1]||"qty")}</label><input id="q${i}" data-k="2" type="number" inputmode="decimal" min="0" value="${esc(it[2])}"></div>
+    <div><label for="p${i}">$ each</label><input id="p${i}" data-k="3" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(it[3])}"></div>
+    <button class="x" aria-label="Remove ${esc(it[0])}" data-del="${i}">✕</button>
+    <div class="lt"><span>${esc(it[2])} ${esc(it[1])} × $${esc(it[3])}</span><b>${money((+it[2]||0)*(+it[3]||0))}</b></div>
+   </div>`).join(""):`<p class="muted" style="margin:12px 0">Tap a price below to add a line.</p>`;
+}
+function drawPresets(){
+  $("presets").innerHTML=S.biz.prices.map((p,i)=>`<button data-pre="${i}">+ ${esc(p[0])}</button>`).join("")+`<button data-pre="-1">+ Custom line</button>`;
+}
+function quoteText(q){
+  const lines=q.items.filter(i=>+i[2]&&+i[3]).map(i=>`• ${i[0]}${i[1]&&i[1]!=="$"?` (${i[2]} ${i[1]})`:""}: ${money(i[2]*i[3])}`);
+  if(+q.disc)lines.push(`• Discount: -${money(q.disc)}`);
+  return `Hi ${first(q.cust)}, it's ${S.biz.me} from ${S.biz.name}. Here's your quote${q.addr?` for ${q.addr}`:""}:\n\n${lines.join("\n")}\n\nTotal: ${money(tot(q))}\n\nReply YES and I'll get you on the schedule. Questions? Call or text ${S.biz.phone}. Quote good for 30 days.`;
+}
+const smsHref=(ph,body)=>`sms:${(ph||"").replace(/[^\d+]/g,"")}?&body=${encodeURIComponent(body)}`;
+let msgEdited=false;
+function drawQuote(){
+  const d=S.draft;
+  $("cName").value=d.cust;$("cPhone").value=d.phone;$("cAddr").value=d.addr;$("disc").value=d.disc||"";
+  $("tkNo").textContent="#"+d.id.toUpperCase();
+  drawItems();drawPresets();refreshTotals();
+  $("sampleNote").hidden=!S.sample;
+}
+function refreshTotals(){
+  $("tot").textContent=money(tot(S.draft));
+  if(!msgEdited)$("qMsg").value=quoteText(S.draft);
+  $("smsLink").href=smsHref(S.draft.phone,$("qMsg").value);
+}
+$("items").addEventListener("input",e=>{
+  const row=e.target.closest(".it");if(!row)return;
+  const it=S.draft.items[+row.dataset.i];it[+e.target.dataset.k]=e.target.value;
+  row.querySelector(".lt").innerHTML=`<span>${esc(it[2])} ${esc(it[1])} × $${esc(it[3])}</span><b>${money((+it[2]||0)*(+it[3]||0))}</b>`;
+  refreshTotals();save();
+});
+$("items").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;S.draft.items.splice(+b.dataset.del,1);drawItems();refreshTotals();save()});
+$("presets").addEventListener("click",e=>{
+  const b=e.target.closest("[data-pre]");if(!b)return;const i=+b.dataset.pre;
+  const p=i<0?["New item","qty",0]:S.biz.prices[i];
+  S.draft.items.push([p[0],p[1],p[1]==="$"?0:1,p[1]==="$"?1:p[2]]);drawItems();refreshTotals();save();
+  const n=S.draft.items.length-1;$("q"+n)?.focus();
+});
+[["cName","cust"],["cPhone","phone"],["cAddr","addr"],["disc","disc"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{S.draft[k]=e.target.value;refreshTotals();save()}));
+$("qMsg").addEventListener("input",()=>{msgEdited=true;$("smsLink").href=smsHref(S.draft.phone,$("qMsg").value)});
+
+async function copy(text,statusEl,okMsg){
+  try{await clip(text);statusEl.textContent=okMsg}
+  catch(e){statusEl.textContent="Couldn't copy automatically. Press and hold the text box to copy it."}
+}
+function markSent(){
+  const d=S.draft;
+  if(!d.cust.trim()){$("qStatus").textContent="Add the customer's name first.";$("cName").focus();return false}
+  S.quotes.unshift({...d,items:d.items.map(i=>[...i]),sent:Date.now(),status:"sent",fu:[false,false,false]});
+  S.draft={id:uid(),cust:"",phone:"",addr:"",items:[],disc:0};S.sample=false;msgEdited=false;save();
+  return true;
+}
+$("copySend").addEventListener("click",async()=>{
+  const text=$("qMsg").value,name=first(S.draft.cust);
+  await copy(text,$("qStatus"),"");
+  if(markSent()){drawQuote();drawFU();$("qStatus").textContent=`Copied. Paste it into your text to ${name}. Follow-up reminders are set for days 2, 5 and 10.`}
+});
+$("smsLink").addEventListener("click",()=>{if(S.draft.cust.trim()){setTimeout(()=>{markSent();drawQuote();drawFU()},300);$("qStatus").textContent="If Messages didn't open, use Copy instead."}});
+$("newQ").addEventListener("click",()=>{S.draft={id:uid(),cust:"",phone:"",addr:"",items:[],disc:0};msgEdited=false;S.sample=false;save();drawQuote();$("cName").focus()});
+
+/* ---------- follow-ups ---------- */
+function fuText(q,n){
+  const T=money(tot(q)),f=first(q.cust),job=q.items[0]?.[0]?.toLowerCase()||"job";
+  return [
+   `Hi ${f}, ${S.biz.me} from ${S.biz.name} here. Just making sure my quote came through (${T}). Happy to answer any questions.`,
+   `Hi ${f}, I've got a couple of openings next week. Want me to pencil you in for the ${job}? Total stays ${T}.`,
+   `Hi ${f}, last check-in on your ${job} quote. If now isn't the time, no problem. Just reply and I'll close it out.`][n];
+}
+const nextFU=q=>q.fu.findIndex(x=>!x);
+const dueAt=(q,n)=>q.sent+FU[n]*DAY;
+function ago(ts){const d=Math.floor((Date.now()-ts)/DAY);return d<=0?"today":d===1?"yesterday":d+" days ago"}
+function inDays(ts){const d=Math.ceil((ts-Date.now())/DAY);return d<=1?"tomorrow":"in "+d+" days"}
+function card(q,due){
+  const n=nextFU(q),open=q.status==="sent";
+  let when=`Sent ${ago(q.sent)}`,body="";
+  if(open&&n>=0){
+    when+=due?` · Follow-up ${n+1} of 3 is due`:` · Follow-up ${n+1} ${inDays(dueAt(q,n))}`;
+    if(due)body=`<textarea aria-label="Follow-up text for ${esc(q.cust)}" data-msg="${q.id}">${esc(fuText(q,n))}</textarea>`;
+  }else if(open)when+=" · All 3 follow-ups done";
+  const st=q.status==="won"?`<span class="won">Booked</span>`:q.status==="lost"?`<span class="lost">Lost</span>`:"";
+  return `<article class="q${due?" due":""}">
+   <div class="q-top"><h3>${esc(q.cust)}</h3><b>${money(tot(q))}</b></div>
+   <div class="when">${esc(q.addr)}${q.addr?" · ":""}${when} ${st}</div>${body}
+   <div class="row">${open?`${due?`<button class="pri" data-fu="${q.id}">Copy &amp; mark done</button><a class="btn" data-smsq="${q.id}" href="${esc(smsHref(q.phone,fuText(q,n)))}">Open in Messages</a>`:""}
+    <button data-won="${q.id}">Booked it</button><button data-lost="${q.id}">Lost it</button>`:`<button data-reopen="${q.id}">Reopen</button>`}</div>
+  </article>`;
+}
+function drawFU(){
+  const now=Date.now(),open=S.quotes.filter(q=>q.status==="sent");
+  const due=open.filter(q=>{const n=nextFU(q);return n>=0&&dueAt(q,n)<=now});
+  const wait=open.filter(q=>!due.includes(q));
+  const done=S.quotes.filter(q=>q.status!=="sent");
+  $("dueList").innerHTML=due.map(q=>card(q,true)).join("")||`<div class="empty">Nobody to chase today.</div>`;
+  $("waitList").innerHTML=wait.map(q=>card(q,false)).join("")||`<div class="empty">No open quotes.</div>`;
+  $("doneList").innerHTML=done.map(q=>card(q,false)).join("")||`<div class="empty">Nothing booked or lost yet.</div>`;
+  const quoted=S.quotes.reduce((a,q)=>a+tot(q),0),won=S.quotes.filter(q=>q.status==="won");
+  $("sQuoted").textContent=money(quoted);$("sWon").textContent=money(won.reduce((a,q)=>a+tot(q),0));
+  $("sRate").textContent=done.length?Math.round(won.length/done.length*100)+"%":"–";
+  $("dueN").hidden=!due.length;$("dueN").textContent=due.length;
+}
+const byId=id=>S.quotes.find(q=>q.id===id);
+$("v-fu").addEventListener("input",e=>{const t=e.target.closest("[data-msg]");if(!t)return;const a=t.closest(".q").querySelector("[data-smsq]");if(a)a.href=smsHref(byId(t.dataset.msg).phone,t.value)});
+$("v-fu").addEventListener("click",async e=>{
+  const b=e.target.closest("button,a");if(!b)return;const d=b.dataset;
+  if(d.fu){const q=byId(d.fu),t=b.closest(".q").querySelector("textarea");
+    try{await clip(t.value)}catch(err){}
+    q.fu[nextFU(q)]=true;}
+  else if(d.smsq){const q=byId(d.smsq);setTimeout(()=>{q.fu[nextFU(q)]=true;save();drawFU()},300);return}
+  else if(d.won)byId(d.won).status="won";
+  else if(d.lost)byId(d.lost).status="lost";
+  else if(d.reopen)byId(d.reopen).status="sent";
+  else return;
+  S.sample=false;save();drawFU();
+});
+
+/* ---------- settings ---------- */
+function drawSet(){
+  const b=S.biz;$("bName").value=b.name;$("bMe").value=b.me;$("bPhone").value=b.phone;
+  $("bTrade").innerHTML=Object.keys(TRADES).map(t=>`<option${t===b.trade?" selected":""}>${esc(t)}</option>`).join("");
+  $("prList").innerHTML=b.prices.map((p,i)=>`<div class="pr" data-i="${i}">
+   <div><label for="pn${i}">Service</label><input id="pn${i}" data-k="0" value="${esc(p[0])}"></div>
+   <div><label for="pu${i}">Per</label><input id="pu${i}" data-k="1" value="${esc(p[1])}"></div>
+   <div><label for="pp${i}">Price $</label><input id="pp${i}" data-k="2" type="number" inputmode="decimal" step="0.01" value="${esc(p[2])}"></div>
+   <button class="x" aria-label="Remove ${esc(p[0])}" data-delp="${i}">✕</button></div>`).join("");
+}
+[["bName","name"],["bMe","me"],["bPhone","phone"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{S.biz[k]=e.target.value;save();refreshTotals()}));
+$("bTrade").addEventListener("change",e=>{S.biz.trade=e.target.value;S.biz.prices=TRADES[e.target.value].map(p=>[...p]);save();drawSet();drawPresets()});
+$("prList").addEventListener("input",e=>{const r=e.target.closest(".pr");if(!r)return;const k=+e.target.dataset.k;S.biz.prices[+r.dataset.i][k]=k===2?+e.target.value:e.target.value;save();drawPresets()});
+$("prList").addEventListener("click",e=>{const b=e.target.closest("[data-delp]");if(!b)return;S.biz.prices.splice(+b.dataset.delp,1);save();drawSet();drawPresets()});
+$("addPr").addEventListener("click",()=>{S.biz.prices.push(["New service","each",0]);save();drawSet();drawPresets();$("pn"+(S.biz.prices.length-1)).focus()});
+let armed=false;
+$("reset").addEventListener("click",()=>{
+  if(!armed){armed=true;$("resetAsk").hidden=false;setTimeout(()=>{armed=false;$("resetAsk").hidden=true},4000);return}
+  S={biz:{name:"",me:"",phone:"",trade:"Other",prices:TRADES.Other.map(p=>[...p])},quotes:[],draft:{id:uid(),cust:"",phone:"",addr:"",items:[],disc:0},sample:false};
+  msgEdited=false;save();drawQuote();drawFU();drawSet();armed=false;$("resetAsk").hidden=true;
+});
+
+/* ---------- tabs ---------- */
+const views={quote:"v-quote",fu:"v-fu",set:"v-set"};
+function show(v){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  Object.entries(views).forEach(([k,id])=>$(id).hidden=k!==v);
+  if(v==="fu")drawFU();
+}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)show(b.dataset.v)});
+
+drawQuote();drawFU();drawSet();
+}
+</script>
+</body>
+</html>
